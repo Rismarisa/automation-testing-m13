@@ -1,4 +1,4 @@
-
+from selenium.common.exceptions import StaleElementReferenceException
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
@@ -48,11 +48,14 @@ class LoginPage:
         self.input_password(password)
         self.click_login()
 
-    # Mengambil pesan hasil login
+    # Mengambil pesan hasil login dengan menangani elemen yang diperbarui
     def get_message(self):
-        self.wait.until(
-            lambda driver: driver.find_element(
-                *self.MESSAGE
-            ).text.strip() != ""
-        )
-        return self.driver.find_element(*self.MESSAGE).text
+        def message_ready(driver):
+            try:
+                element = driver.find_element(*self.MESSAGE)
+                message = element.text.strip()
+                return message if message else False
+            except StaleElementReferenceException:
+                return False
+
+        return self.wait.until(message_ready)
